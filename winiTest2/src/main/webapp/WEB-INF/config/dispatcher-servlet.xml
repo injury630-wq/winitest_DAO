@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+		xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns:p="http://www.springframework.org/schema/p"
+        xmlns:context="http://www.springframework.org/schema/context"
+        xmlns:mvc="http://www.springframework.org/schema/mvc"
+        xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-4.0.xsd
+                http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context-4.0.xsd
+                http://www.springframework.org/schema/mvc http://www.springframework.org/schema/mvc/spring-mvc-4.0.xsd">
+
+	<!-- MVC 어노테이션 활성화 -->
+	<mvc:annotation-driven />
+
+	<!-- 컨트롤러 컴포넌트 스캔 -->
+	<context:component-scan base-package="wini.winitest" use-default-filters="false">
+        <context:include-filter type="annotation" expression="org.springframework.stereotype.Controller"/>
+        <context:exclude-filter type="annotation" expression="org.springframework.stereotype.Service"/>
+        <context:exclude-filter type="annotation" expression="org.springframework.stereotype.Repository"/>
+    </context:component-scan>
+    <context:component-scan base-package="egovframework.com" use-default-filters="false">
+    	<context:include-filter type="annotation" expression="org.springframework.stereotype.Controller"/>
+    	<context:exclude-filter type="annotation" expression="org.springframework.stereotype.Service"/>
+        <context:exclude-filter type="annotation" expression="org.springframework.stereotype.Repository"/>
+	</context:component-scan>
+
+	<!-- ===== View Resolver 체인 (order 순서대로 시도) ===== -->
+
+	<!-- 1순위: BeanName (jsonView 등 빈 이름으로 직접 반환하는 경우) -->
+	<bean class="org.springframework.web.servlet.view.BeanNameViewResolver" p:order="0"/>
+
+	<!-- Tiles 설정: tiles-def.xml 에 정의된 뷰는 Tiles, 없으면 자동으로 JSP 리졸버로 -->
+	<bean id="tilesViewResolver" class="org.springframework.web.servlet.view.UrlBasedViewResolver">
+    <property name="viewClass" value="org.springframework.web.servlet.view.tiles3.TilesView" />
+    <property name="order" value="1" />
+</bean>
+
+	<!-- Tiles 설정 파일 위치 -->
+	<bean id="tilesConfigurer"
+	      class="org.springframework.web.servlet.view.tiles3.TilesConfigurer">
+	    <property name="definitions">
+	        <list>
+	            <value>/WEB-INF/tiles/tiles-def.xml</value>
+	        </list>
+	    </property>
+	</bean>
+
+	<!-- 3순위: JSP 직접 매핑 (Tiles 정의가 없는 뷰) -->
+	<bean class="org.springframework.web.servlet.view.UrlBasedViewResolver" p:order="2"
+		  p:viewClass="org.springframework.web.servlet.view.JstlView"
+		  p:prefix="/WEB-INF/views/" p:suffix=".jsp"/>
+
+	<!-- JSON 응답용 빈 (return "jsonView" 시 사용) 현재 @Responsebody로 사용해서 안씀 -->
+	<bean id="jsonView" class="org.springframework.web.servlet.view.json.MappingJackson2JsonView">
+		<property name="contentType" value="text/html;charset=UTF-8"/>
+	</bean>
+
+	<!-- 파일 업로드 설정 -->
+	<bean id="multipartResolver"
+	      class="org.springframework.web.multipart.commons.CommonsMultipartResolver">
+	    <property name="maxUploadSize" value="50971520"/>   <!-- 50MB 한 요청당 파일 크기제한--> 
+	    <property name="maxInMemorySize" value="1048576"/>   <!-- 1MB -->
+	    <property name="maxUploadSizePerFile" value="10971520"/>   <!-- 10MB 한 파일당 요청 제한-->
+	</bean>
+
+	<!-- 로그인 인터셉터: /user/*.do 를 제외한 모든 .do 요청에 적용 -->
+	<mvc:interceptors>
+    <mvc:interceptor>
+        <mvc:mapping path="/**/*.do"/>
+        <mvc:exclude-mapping path="/user/*.do"/>
+        <bean class="wini.winitest.interceptor.LoginInterceptor"/>
+    </mvc:interceptor>
+	</mvc:interceptors>
+
+</beans>
